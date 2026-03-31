@@ -520,9 +520,14 @@ end
 -------------------------------------------------
 -- Per-tick cheat application
 -------------------------------------------------
+SuperCheat._tickCounter = 0
+
 function SuperCheat.onTick()
     local player = getPlayer()
     if not player then return end
+
+    SuperCheat._tickCounter = SuperCheat._tickCounter + 1
+    local slowTick = (SuperCheat._tickCounter % 10 == 0)  -- stat setters every 10 ticks
 
     local stats = player:getStats()
     local bd    = player:getBodyDamage()
@@ -534,44 +539,47 @@ function SuperCheat.onTick()
         bd:RestoreToFullHealth()
     end
 
-    if t.infiniteStamina then
-        stats:setEndurance(1.0)
-    end
-
-    if t.noHunger then
-        stats:setHunger(0)
-        player:getNutrition():setCalories(2000)
-    end
-
-    if t.noThirst then
-        stats:setThirst(0)
-    end
-
-    if t.noFatigue then
-        stats:setFatigue(0)
-    end
-
-    if t.noBoredom then
-        stats:setBoredom(0)
-        stats:setIdleboredom(0)
-    end
-
-    if t.noUnhappiness then
-        stats:setUnhappiness(0)
-    end
-
-    if t.noPain then
-        stats:setPain(0)
-        for i = 0, bd:getBodyParts():size() - 1 do
-            bd:getBodyParts():get(i):setAdditionalPain(0)
+    -- === PLAYER (throttled stat setters to reduce packet spam) ===
+    if slowTick then
+        if t.infiniteStamina then
+            stats:setEndurance(1.0)
         end
-    end
 
-    if t.noStress then
-        stats:setStress(0)
-        stats:setFear(0)
-        stats:setPanic(0)
-    end
+        if t.noHunger then
+            stats:setHunger(0)
+            player:getNutrition():setCalories(2000)
+        end
+
+        if t.noThirst then
+            stats:setThirst(0)
+        end
+
+        if t.noFatigue then
+            stats:setFatigue(0)
+        end
+
+        if t.noBoredom then
+            stats:setBoredom(0)
+            stats:setIdleboredom(0)
+        end
+
+        if t.noUnhappiness then
+            stats:setUnhappiness(0)
+        end
+
+        if t.noPain then
+            stats:setPain(0)
+            for i = 0, bd:getBodyParts():size() - 1 do
+                bd:getBodyParts():get(i):setAdditionalPain(0)
+            end
+        end
+
+        if t.noStress then
+            stats:setStress(0)
+            stats:setFear(0)
+            stats:setPanic(0)
+        end
+    end -- end slowTick
 
     if t.invisible or t.zombiesIgnore then
         player:setInvisible(true)
@@ -589,7 +597,7 @@ function SuperCheat.onTick()
         player:setMaxWeightBase(200)
     end
 
-    if t.nightVision then
+    if t.nightVision and slowTick then
         local cm = getClimateManager()
         if cm then
             cm:setDayLightStrength(1.0)
@@ -648,7 +656,7 @@ function SuperCheat.onTick()
         end
     end
 
-    if t.vehicleGodMode then
+    if t.vehicleGodMode and slowTick then
         local vehicle = player:getVehicle()
         if vehicle then
             for i = 0, vehicle:getPartCount() - 1 do
@@ -660,8 +668,8 @@ function SuperCheat.onTick()
         end
     end
 
-    -- === ZOMBIE ===
-    if t.zombieFreeze then
+    -- === ZOMBIE (throttled — heavy loops) ===
+    if t.zombieFreeze and slowTick then
         local cell = getCell()
         if cell then
             local zombies = cell:getZombieList()

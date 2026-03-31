@@ -19,39 +19,27 @@ SCSkillsTab._perkCategories = nil
 
 function SCSkillsTab:getPerkList()
     if not SCSkillsTab._perkList then
-        SCSkillsTab._perkCategories = {
-            {name = "Passive", perks = {
-                {Perks.Fitness, "Fitness"}, {Perks.Strength, "Strength"},
-            }},
-            {name = "Agility", perks = {
-                {Perks.Sprinting, "Sprinting"}, {Perks.Lightfoot, "Lightfooted"},
-                {Perks.Nimble, "Nimble"}, {Perks.Sneak, "Sneaking"},
-            }},
-            {name = "Combat", perks = {
-                {Perks.Axe, "Axe"}, {Perks.Blunt, "Long Blunt"},
-                {Perks.SmallBlunt, "Short Blunt"}, {Perks.LongBlade, "Long Blade"},
-                {Perks.SmallBlade, "Short Blade"}, {Perks.Spear, "Spear"},
-                {Perks.Maintenance, "Maintenance"},
-            }},
-            {name = "Crafting", perks = {
-                {Perks.Woodwork, "Carpentry"}, {Perks.Cooking, "Cooking"},
-                {Perks.Farming, "Farming"}, {Perks.Doctor, "First Aid"},
-                {Perks.Electricity, "Electrical"}, {Perks.MetalWelding, "Metalworking"},
-                {Perks.Mechanics, "Mechanics"}, {Perks.Tailoring, "Tailoring"},
-            }},
-            {name = "Firearm", perks = {
-                {Perks.Aiming, "Aiming"}, {Perks.Reloading, "Reloading"},
-            }},
-            {name = "Survivalist", perks = {
-                {Perks.Fishing, "Fishing"}, {Perks.Trapping, "Trapping"},
-                {Perks.PlantScavenging, "Foraging"},
-            }},
-        }
+        SCSkillsTab._perkCategories = {}
         SCSkillsTab._perkList = {}
-        for _, cat in ipairs(SCSkillsTab._perkCategories) do
-            for _, p in ipairs(cat.perks) do
-                if p[1] then
-                    table.insert(SCSkillsTab._perkList, {perk = p[1], name = p[2], category = cat.name})
+
+        local catMap = {}  -- parent name -> category entry
+        local perkList = PerkFactory.PerkList
+        for i = 0, perkList:size() - 1 do
+            local perk = perkList:get(i)
+            if perk then
+                local perkEnum = perk:getType()
+                -- Skip the "None" perk
+                if perkEnum and perkEnum ~= Perks.None then
+                    local parent = perk:getParent()
+                    local catName = parent and parent:getName() or "Other"
+                    local displayName = perk:getName() or tostring(perkEnum)
+
+                    if not catMap[catName] then
+                        catMap[catName] = {name = catName, perks = {}}
+                        table.insert(SCSkillsTab._perkCategories, catMap[catName])
+                    end
+                    table.insert(catMap[catName].perks, {perkEnum, displayName})
+                    table.insert(SCSkillsTab._perkList, {perk = perkEnum, name = displayName, category = catName})
                 end
             end
         end

@@ -581,6 +581,31 @@ function SCWorldTab:onFilterMusic()
     end
 end
 
+-- Helper: try multiple sound APIs for B42.16+ compatibility
+function SCWorldTab:playSoundCompat(sndName)
+    local player = getPlayer()
+    if not player then return end
+    local played = false
+    -- Try player:playSound first (most reliable in B42.16+)
+    pcall(function()
+        player:playSound(sndName)
+        played = true
+    end)
+    -- Also try world sound for positional audio
+    pcall(function()
+        local sq = player:getCurrentSquare()
+        if sq then
+            getSoundManager():PlayWorldSound(sndName, sq, 0, 10, 1, false)
+        end
+    end)
+    -- Fallback: original 6-arg signature
+    if not played then
+        pcall(function()
+            getSoundManager():PlayWorldSound(sndName, false, player:getCurrentSquare(), 0, 1, 1)
+        end)
+    end
+end
+
 function SCWorldTab:onPlaySound()
     local player = getPlayer()
     if not player then return end
@@ -588,12 +613,7 @@ function SCWorldTab:onPlaySound()
     -- Check custom entry first
     local customSnd = self.customSoundEntry:getText()
     if customSnd and customSnd ~= "" then
-        pcall(function()
-            getSoundManager():PlayWorldSound(customSnd, false, player:getCurrentSquare(), 0, 1, 1)
-        end)
-        pcall(function()
-            player:playSound(customSnd)
-        end)
+        self:playSoundCompat(customSnd)
         return
     end
 
@@ -601,12 +621,7 @@ function SCWorldTab:onPlaySound()
     local idx = self.musicList.selected
     if not idx or idx < 1 or not self.musicList.items[idx] then return end
     local sndName = self.musicList.items[idx].item
-    pcall(function()
-        getSoundManager():PlayWorldSound(sndName, false, player:getCurrentSquare(), 0, 1, 1)
-    end)
-    pcall(function()
-        player:playSound(sndName)
-    end)
+    self:playSoundCompat(sndName)
 end
 
 function SCWorldTab:onStopAllSounds()
